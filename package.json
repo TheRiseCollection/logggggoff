@@ -1,0 +1,46 @@
+{
+  "name": "logggggoff",
+  "version": "1.0.7",
+  "description": "List running processes in plain words, and log off one by PID.",
+  "main": "index.js",
+  "bin": {
+    "logggggoff": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md",
+    "assets/social-preview.png"
+  ],
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "cli",
+    "logoff",
+    "process",
+    "process-logger",
+    "productivity",
+    "shutdown",
+    "cross-platform",
+    "developer-tool",
+    "the-rise-collection",
+    "processLogger"
+  ],
+  "author": "Joshua Paulsen",
+  "license": "ISC",
+  "bugs": {
+    "email": "contact@therisecollection.co"
+  },
+  "homepage": "https://www.therisecollection.co/portfolio/processlogger",
+  "dependencies": {
+    "chalk": "^4.1.2",
+    "inquirer": "^8.2.4",
+    "performance-now": "^2.1.0",
+    "commander": "^9.4.1",
+    "ps-list": "^7.2.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheRiseCollection/logggggoff.git"
+  }
+}
