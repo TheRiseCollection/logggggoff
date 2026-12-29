@@ -2,6 +2,16 @@
 
 One heading per published version, newest first. The gate refuses a version with no entry here.
 
+## 1.0.9 (12-28-2026)
+- Fixed: "closed" is printed only when the process is gone. One that is still running after 5 seconds is reported, with exit code 1.
+- Fixed: names are matched as whole words, so Docker is no longer described as the macOS Dock.
+- Removed: two packages it installed and never used.
+
+## 1.0.8 (12-28-2026)
+- Fixed: `logggggoff <pid> run` closes the process. It failed with "unknown command".
+- It shows what it is about to close first, and takes only a positive whole number as the PID.
+- On Windows the process is now ended at once, not asked to close.
+
 ## 1.0.7
 - `repository` in package.json points to the public source, github.com/TheRiseCollection/logggggoff, so npm links to it.
 

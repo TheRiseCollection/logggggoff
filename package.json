@@ -1,6 +1,6 @@
 {
   "name": "logggggoff",
-  "version": "1.0.7",
+  "version": "1.0.9",
   "description": "List running processes in plain words, and log off one by PID.",
   "main": "index.js",
   "bin": {
@@ -8,11 +8,12 @@
   },
   "files": [
     "index.js",
+    "CHANGELOG.md",
     "README.md",
     "assets/social-preview.png"
   ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node test.js"
   },
   "keywords": [
     "cli",
@@ -34,8 +35,6 @@
   "homepage": "https://www.therisecollection.co/portfolio/processlogger",
   "dependencies": {
     "chalk": "^4.1.2",
-    "inquirer": "^8.2.4",
-    "performance-now": "^2.1.0",
     "commander": "^9.4.1",
     "ps-list": "^7.2.0"
   },

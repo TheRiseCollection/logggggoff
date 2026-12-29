@@ -16,7 +16,7 @@ logggggoff 525 run     # stop the process with PID 525
 - **Categorized process list**: Quickly see running processes grouped as Browser, Editor/IDE, Office, System, and Other.
 - **Readable descriptions**: Common apps include a short description so you know what each process does at a glance.
 - **Single-process shutdown**: Terminate a specific process by PID directly from the CLI.
-- **Graceful shutdown**: Uses `SIGTERM` on Unix-like systems for a more graceful stop when possible.
+- **Graceful shutdown**: Sends `SIGTERM` on macOS and Linux, so an app can close cleanly. On Windows the process ends at once.
 - **Cross-platform**: Works on **Windows**, **macOS**, and **Linux**.
 
 ## Usage
@@ -77,7 +77,7 @@ like it does.
 
 * **`child_process` is a Node builtin and must never appear in `dependencies`.** It
   was listed as `"child_process": "latest"` through v1.0.4. The code always resolved
-  the builtin, so the entry bought nothing — but it made every install fetch whatever
+  the builtin, so the entry bought nothing, but it made every install fetch whatever
   the registry serves under that name, unpinned. That name is currently an npm-owned
   security holder whose description says npm will "probably give it to you if you
   want it." Removed 2026-08-28; the published 1.0.4 still carries it until someone
