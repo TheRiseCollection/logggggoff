@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 const psList = require('ps-list');
 const chalk = require('chalk');
-const { exec } = require('child_process');
 const commander = require('commander');
 const { version, description } = require('./package.json');
 const program = new commander.Command();
@@ -17,11 +16,11 @@ const PROCESS_TYPES = {
     },
     Office: {
         color: chalk.yellow,
-        matches: ['excel', 'word', 'powerpoint', 'outlook', 'onenote', 'teams', 'slack', 'zoom', 'skype']
+        matches: ['excel', 'word', 'winword', 'powerpoint', 'powerpnt', 'outlook', 'onenote', 'teams', 'ms-teams', 'slack', 'zoom', 'skype']
     },
     System: {
         color: chalk.gray,
-        matches: ['cmd.exe', 'node.exe', 'bash', 'zsh', 'system', 'idle', 'svchost.exe', 'explorer.exe', 'finder', 'dock', 'kernel_task']
+        matches: ['cmd.exe', 'node.exe', 'bash', 'zsh', 'system', '/system/library/', 'idle', 'svchost.exe', 'explorer.exe', 'finder', 'dock', 'kernel_task']
     },
     Other: {
         color: chalk.white,
@@ -46,10 +45,13 @@ const PROCESS_DESCRIPTIONS = {
     'intellij idea': 'IntelliJ IDEA for Java/general development.',
     'excel': 'Microsoft Excel spreadsheet software.',
     'word': 'Microsoft Word document editor.',
+    'winword': 'Microsoft Word document editor.',
     'powerpoint': 'Microsoft PowerPoint presentation software.',
+    'powerpnt': 'Microsoft PowerPoint presentation software.',
     'outlook': 'Microsoft Outlook email client.',
     'onenote': 'Microsoft OneNote note-taking app.',
     'teams': 'Microsoft Teams collaboration platform.',
+    'ms-teams': 'Microsoft Teams collaboration platform.',
     'slack': 'Slack messaging and collaboration tool.',
     'zoom': 'Zoom video conferencing app.',
     'skype': 'Skype communication app.',
@@ -60,6 +62,7 @@ const PROCESS_DESCRIPTIONS = {
     'bash': 'Unix shell for command-line tasks.',
     'zsh': 'Z Shell, an enhanced Unix shell.',
     'system': 'Core macOS system process.',
+    '/system/library/': 'Core macOS system process.',   // all that macOS gives of the name: the first 16 characters
     'idle': 'System idle process (low CPU usage).',
     'svchost.exe': 'Windows service host process.',
     'explorer.exe': 'Windows File Explorer.',
@@ -67,36 +70,29 @@ const PROCESS_DESCRIPTIONS = {
     'dock': 'macOS Dock for app launching.',
     'kernel_task': 'macOS kernel management process.'
 };
+// The known name as a whole word: "Google Chrome Helper", "/bin/zsh", "-zsh", "zoom.us" and "pycharm64.exe" match, but
+// "Docker" is not the Dock and "knowledge-agent" is not Edge.
+function isNamed(name, known) {
+    const word = known.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?:^-?|[\\s/])${word}(?:64)?(?=$|[\\s.])`, 'i').test(name);
+}
 function getProcessType(name) {
-    const lowerName = name.toLowerCase();
     for (const [type, { matches }] of Object.entries(PROCESS_TYPES)) {
-        if (matches.some(match => lowerName.includes(match))) {
+        if (matches.some(match => isNamed(name, match))) {
             return type;
         }
     }
     return 'Other';
 }
 function getProcessDescription(name) {
-    const lowerName = name.toLowerCase();
     for (const [key, desc] of Object.entries(PROCESS_DESCRIPTIONS)) {
-        if (lowerName.includes(key)) return desc;
+        if (isNamed(name, key)) return desc;
     }
     return 'A running process (purpose unknown).';
 }
 async function getAllProcesses() {
     const tasks = await psList();
     return tasks.filter(task => task.name !== process.argv[1]); // Exclude logggggoff itself
-}
-function closeApp(pid) {
-    return new Promise((resolve, reject) => {
-        const command = process.platform === 'win32'
-            ? `taskkill /PID ${pid}`
-            : `kill -TERM ${pid}`;
-        exec(command, (error) => {
-            if (error) reject(error);
-            else resolve();
-        });
-    });
 }
 async function listProcesses() {
     console.log(chalk.bgMagenta.white.bold('Logggggoff Process List'));
@@ -112,10 +108,24 @@ async function listProcesses() {
         console.log(colorFn(`${i + 1}. ${proc.name} (PID: ${proc.pid}) - ${getProcessDescription(proc.name)} [${type}]`));
     });
 }
+// Waits up to 5 seconds for a process to be gone.
+async function isGone(pid) {
+    for (let i = 0; i < 50; i++) {
+        try { process.kill(pid, 0); } catch (err) { return err.code === 'ESRCH'; }
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return false;
+}
 async function killSpecificProcess(pid) {
-    console.log(chalk.bgMagenta.white.bold(` :rocket: Killing Process ${pid}... `));
     try {
-        await closeApp(pid);
+        // Digits only: process.kill reads 0 and negative numbers as process groups.
+        if (!/^[1-9]\d*$/.test(pid)) throw new Error('the PID must be a positive whole number');
+        const proc = (await psList()).find(p => p.pid === Number(pid));
+        // The command line, as macOS cuts the name to 16 characters ("/Users/someone/"). Windows has only the name.
+        const what = proc ? (proc.cmd || proc.name).slice(0, 120) : 'not in the process list';
+        console.log(chalk.bgMagenta.white.bold(` :rocket: Killing Process ${pid} (${what})... `));
+        process.kill(Number(pid), 'SIGTERM');
+        if (!await isGone(Number(pid))) throw new Error('it was asked to close and is still running');
         console.log(chalk.green(`✓ Process ${pid} closed`));
     } catch (err) {
         console.error(chalk.red(`Failed to close process ${pid}: ${err.message}`));
@@ -135,17 +145,17 @@ program
             process.exit(1);
         });
     });
+// `logggggoff` lists; `logggggoff <pid> run` closes. Arguments of the program itself, as commander matches
+// subcommands by name and a PID is not one.
 program
-    .command('<pid> run')
-    .description('Kill a specific process by PID (e.g., logggggoff 525 run)')
-    .action((pid) => {
-        killSpecificProcess(pid).catch(err => {
+    .argument('[pid]', 'PID to close, followed by "run" (e.g., logggggoff 525 run)')
+    .argument('[run]', 'the word "run", to confirm')
+    .action((pid, run) => {
+        if (pid !== undefined && run !== 'run') program.error(`error: to close a process: logggggoff <pid> run`);
+        (pid === undefined ? listProcesses() : killSpecificProcess(pid)).catch(err => {
             console.error(chalk.red('Error:', err.message));
             process.exit(1);
         });
     });
-// Parse arguments; default to 'list' if no command is provided
-program.parse(process.argv);
-if (!process.argv.slice(2).length) {
-    program.parse(['', '', 'list']);
-}
+if (require.main === module) program.parse(process.argv);
+module.exports = { getProcessType, getProcessDescription };
